@@ -1,0 +1,100 @@
+<!--Henrique Valvassori-6 semestre-IOT-->
+
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <title>Protótipo de Controle de Elevador IoT</title>
+    <style>
+        body { font-family: sans-serif; padding: 20px; background-color: #f4f4f9; }
+        .container { max-width: 600px; margin: 0 auto; background: white; padding: 30px; border-radius: 8px; box-shadow: 0 4px 8px rgba(0, 0, 0, 0.1); }
+        h1 { color: #333; border-bottom: 2px solid #ccc; padding-bottom: 10px; }
+        .sensor-control, .status-display { margin-bottom: 25px; padding: 15px; border: 1px solid #ddd; border-radius: 6px; }
+        .status-display { background-color: #e8f5e9; border-color: #c8e6c9; }
+        .status-display h2 { margin-top: 0; color: #4CAF50; }
+        label { display: block; margin-bottom: 8px; font-weight: bold; }
+        select { padding: 10px; width: 100%; margin-bottom: 15px; border: 1px solid #ccc; border-radius: 4px; }
+        #log { margin-top: 20px; font-size: 0.9em; color: #555; }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <h1>Controle Automático de Porta de Elevador (IoT Simulado)</h1>
+
+    <div class="sensor-control">
+        <h2>Simulação de Sensores (Front-end)</h2>
+        
+        <label for="presenca">Sensor de Presença (Dentro do Elevador):</label>
+        <select id="presenca">
+            <option value="0">0: Ninguém</option>
+            <option value="1">1: Alguém</option>
+        </select>
+
+        <label for="obstrucao">Sensor de Obstrução de Passagem:</label>
+        <select id="obstrucao">
+            <option value="0">0: Livre</option>
+            <option value="1">1: Obstruída</option>
+        </select>
+    </div>
+
+    <div class="status-display">
+        <h2>Status de Leitura e Acionamento</h2>
+        <p>Sensor de Presença (Lido): <strong id="status-presenca">--</strong></p>
+        <p>Sensor de Obstrução (Lido): <strong id="status-obstrucao">--</strong></p>
+        <p>Acionador (Back-end) [0:Fecha / 1:Abre]: <strong id="status-acionador">--</strong></p>
+        <p>Status da Porta: <strong id="status-porta" style="font-size: 1.2em; color: #007bff;">Aguardando...</strong></p>
+        <p id="log">Última comunicação: --</p>
+    </div>
+</div>
+
+<script>
+    const SERVER_URL = 'http://localhost:3000/sensor-data';
+    const INTERVALO = 2000;
+
+    async function enviarDadosSensores() {
+        const presenca = document.getElementById('presenca').value;
+        const obstrucao = document.getElementById('obstrucao').value;
+
+        document.getElementById('status-presenca').textContent = presenca;
+        document.getElementById('status-obstrucao').textContent = obstrucao;
+        
+        try {
+            const response = await fetch(SERVER_URL, {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                },
+                body: JSON.stringify({ presenca, obstrucao }),
+            });
+
+            if (!response.ok) {
+                throw new Error(`Erro HTTP! Status: ${response.status}`);
+            }
+
+            const data = await response.json();
+            
+            const statusPortaElement = document.getElementById('status-porta');
+            
+            document.getElementById('status-acionador').textContent = data.acionador;
+            statusPortaElement.textContent = data.status;
+
+            statusPortaElement.style.color = data.acionador === 0 ? '#DC3545' : '#4CAF50';
+            
+            document.getElementById('log').textContent = `Última comunicação: ${new Date().toLocaleTimeString()} (Sucesso)`;
+
+        } catch (error) {
+            console.error("Erro ao comunicar com o servidor:", error);
+            document.getElementById('status-porta').textContent = "ERRO de Comunicação";
+            document.getElementById('status-porta').style.color = '#DC3545';
+            document.getElementById('log').textContent = `Última comunicação: ${new Date().toLocaleTimeString()} (Erro)`;
+        }
+    }
+
+    setInterval(enviarDadosSensores, INTERVALO);
+    
+    enviarDadosSensores(); 
+</script>
+
+</body>
+</html>
